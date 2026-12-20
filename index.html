@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#fff8f3" />
+    <meta
+      name="description"
+      content="StudentMarket — the marketplace made for your campus."
+    />
+    <title>StudentMarket — Campus finds, closer to home</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="desktop-rail" aria-label="Application information">
+        <a class="brand-lockup" href="#" aria-label="StudentMarket home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M5 11.5 16 6l11 5.5v13L16 30 5 24.5v-13Z" fill="currentColor" />
+              <path d="M10 15h12M10 19h8" stroke="#fff" stroke-width="2" stroke-linecap="round" />
+              <path d="m22 8 3-3" stroke="#D95D13" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="brand-name">student<span>market</span></span>
+        </a>
+        <div class="rail-note">
+          <span class="rail-kicker">GOOD FINDS, GOOD NEIGHBORS</span>
+          <h1>Your campus.<br />Your marketplace.</h1>
+          <p>Discover the little things that make student life better — all from people around the corner.</p>
+        </div>
+        <div class="rail-campus">
+          <span class="campus-icon" aria-hidden="true">⌂</span>
+          <span><strong>Northbridge University</strong><small>Student community</small></span>
+          <span class="verified-dot" title="Verified campus"></span>
+        </div>
+        <div class="rail-footer">
+          <span class="avatar-stack" aria-hidden="true">
+            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=64&h=64&q=80" alt="" />
+            <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=64&h=64&q=80" alt="" />
+            <img src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=64&h=64&q=80" alt="" />
+          </span>
+          <span><strong>Made for students</strong><small>Buy local. Sell simply.</small></span>
+        </div>
+      </aside>
+
+      <main class="phone" id="app">
+        <header class="topbar">
+          <a class="mobile-brand" href="#" data-nav="Home">
+            <span class="brand-mark small" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none">
+                <path d="M5 11.5 16 6l11 5.5v13L16 30 5 24.5v-13Z" fill="currentColor" />
+                <path d="M10 15h12M10 19h8" stroke="#fff" stroke-width="2" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="brand-name">student<span>market</span></span>
+          </a>
+          <button class="campus-switch" type="button" aria-label="Campus selected: Northbridge University">
+            <span class="campus-pin" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none"><path d="M16.2 8.3c0 4.3-6.2 9.2-6.2 9.2S3.8 12.6 3.8 8.3a6.2 6.2 0 1 1 12.4 0Z" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="8" r="2" stroke="currentColor" stroke-width="1.6"/></svg>
+            </span>
+            <span class="campus-label">Northbridge <span class="campus-chevron">⌄</span></span>
+          </button>
+          <button class="icon-button notification-button" type="button" data-action="notifications" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <i></i>
+          </button>
+        </header>
+
+        <section class="view-content" id="view-content" aria-live="polite"></section>
+        <nav class="bottom-nav" id="bottom-nav" aria-label="Main navigation"></nav>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </main>
+      <div class="desktop-caption">
+        <span class="caption-dot"></span>
+        <span>Only students, always local</span>
+        <span class="caption-divider">·</span>
+        <span>Find your next favorite thing</span>
+      </div>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>
