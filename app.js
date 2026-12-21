@@ -1,3 +1,4 @@
+
 const icons = {
   home: '<svg viewBox="0 0 24 24" fill="none"><path d="m3.5 10 8.5-7 8.5 7v10a1 1 0 0 1-1 1h-5.3v-6.4H9.8V21H4.5a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   explore: '<svg viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="7.2" stroke="currentColor"/><path d="m16 16 4.5 4.5M13.5 8.1l-1.6 3.8-3.8 1.6 1.6-3.8 3.8-1.6Z" stroke="currentColor" stroke-linejoin="round"/></svg>',
@@ -40,6 +41,11 @@ const products = [
   { id: 10, title: "Canvas laptop sleeve", price: 19, category: "Accessories", tag: "Handmade", image: "photo-1544816155-12df9643f363", seller: "Jordan Lee", avatar: "photo-1506794778202-cad84cf45f1d", rating: "4.9", time: "3h ago", description: "Padded canvas sleeve sized for a 13-inch laptop, with a front pocket for your charger. Handmade by a Northbridge design student.", stock: 2 }
 ];
 
+const persistedProducts = JSON.parse(localStorage.getItem("sm_products") || "null");
+if (Array.isArray(persistedProducts)) {
+  products.splice(0, products.length, ...persistedProducts);
+}
+
 const people = {
   Maya: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&h=100&q=80",
   Leo: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&h=100&q=80",
@@ -50,6 +56,7 @@ const people = {
   Priya: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=100&h=100&q=80",
   Jordan: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=100&h=100&q=80"
 };
+
 const sellerRecords = [
   { id: "ava-patel", name: "Ava Patel", studentId: "NBU-24-4821", registered: "Oct 20, 2026", status: "Pending", store: "Ava’s green corner", email: "ava.patel@northbridge.edu", listings: 0, photo: people.Ava, note: "I’m a second-year biology student and I’d love to share plant cuttings from my collection with other students!" },
   { id: "leo-martinez", name: "Leo Martinez", studentId: "NBU-23-1093", registered: "Oct 19, 2026", status: "Pending", store: "Clay & coffee", email: "leo.martinez@northbridge.edu", listings: 0, photo: people.Leo, note: "I make small-batch ceramics in the campus art studio and would love to share them with the community." },
@@ -57,16 +64,20 @@ const sellerRecords = [
   { id: "noah-kim", name: "Noah Kim", studentId: "NBU-22-6740", registered: "Oct 10, 2026", status: "Verified", store: "Everyday carry", email: "noah.kim@northbridge.edu", listings: 8, photo: people.Noah, note: "Campus essentials and useful things, made to last." },
   { id: "taylor-green", name: "Taylor Green", studentId: "NBU-24-5512", registered: "Sep 28, 2026", status: "Rejected", store: "Taylor’s finds", email: "taylor.green@northbridge.edu", listings: 0, photo: people.Priya, note: "Registration did not meet the campus identity verification requirements." }
 ];
+
 const sellerTotals = { total: 184, verified: 172, pending: 10, rejected: 2 };
+
 const img = (id, w = 500) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&h=${Math.round(w * .75)}&q=85`;
+
 const productById = id => products.find(product => product.id === Number(id));
+
 const state = {
   role: "Buyer",
   page: "Home",
   category: "All",
   query: "",
   searchCategory: "All items",
-  favorites: new Set([3]),
+  favorites: new Set(JSON.parse(localStorage.getItem("sm_favorites") || "[3]")),
   selectedProduct: 1,
   selectedSellerId: "ava-patel",
   sellerQuery: "",
@@ -75,34 +86,70 @@ const state = {
   chatWith: "Maya Chen",
   chatRole: "buyer",
   chatReturnPage: "Home",
-  sellerVerified: true,
+  sellerVerified: localStorage.getItem("sm_seller_verified") !== "false",
   galleryIndex: 0,
-  toastTimer: null
+  toastTimer: null,
+  authTab: "login",
+  accounts: JSON.parse(localStorage.getItem("sm_accounts") || "[]"),
+  currentUser: JSON.parse(localStorage.getItem("sm_current_user") || "null"),
+  buyerOrders: JSON.parse(localStorage.getItem("sm_buyer_orders") || "[]"),
+  buyerReviews: JSON.parse(localStorage.getItem("sm_buyer_reviews") || "[]"),
+  buyerMessages: JSON.parse(localStorage.getItem("sm_buyer_messages") || "{}"),
+  sellerApplication: JSON.parse(localStorage.getItem("sm_seller_application") || "null"),
+  maxPrice: Number(localStorage.getItem("sm_max_price") || "100"),
+  availability: "All",
+  sortBy: "Newest"
 };
+
 const content = document.querySelector("#view-content");
 const nav = document.querySelector("#bottom-nav");
 
 const buyerNav = [
-  ["Home", "home"], ["Explore", "explore"], ["Wishlist", "heart"], ["Orders", "orders"], ["Profile", "profile"]
-];
-const sellerNav = [
-  ["Dashboard", "chart"], ["Products", "products"], ["Orders", "orders"], ["Messages", "messages"], ["Store", "store"]
-];
-const adminNav = [
-  ["Dashboard", "chart"], ["Sellers", "users"], ["Products", "products"], ["Users", "profile"], ["Reports", "shield"]
-];
-const categories = [
-  ["Food", "coffee"], ["Fashion", "shirt"], ["Electronics", "electronics"], ["Books", "book"], ["Accessories", "lamp"], ["Others", "other"]
+  ["Home", "home"],
+  ["Explore", "explore"],
+  ["Wishlist", "heart"],
+  ["Orders", "orders"],
+  ["Profile", "profile"]
 ];
 
-function icon(name) { return icons[name] || icons.other; }
+const sellerNav = [
+  ["Dashboard", "chart"],
+  ["Products", "products"],
+  ["Orders", "orders"],
+  ["Messages", "messages"],
+  ["Store", "store"]
+];
+
+const adminNav = [
+  ["Dashboard", "chart"],
+  ["Sellers", "users"],
+  ["Products", "products"],
+  ["Users", "profile"],
+  ["Reports", "shield"]
+];
+
+const categories = [
+  ["Food", "coffee"],
+  ["Fashion", "shirt"],
+  ["Electronics", "electronics"],
+  ["Books", "book"],
+  ["Accessories", "lamp"],
+  ["Others", "other"]
+];
+
+function icon(name) {
+  return icons[name] || icons.other;
+}
+
 function button(text, action, className = "primary-button", extra = "") {
   return `<button type="button" class="${className}" data-action="${action}" ${extra}>${text}</button>`;
 }
+
 function setPage(page) {
   state.page = page;
   render();
 }
+
 function toast(message) {
   const el = document.querySelector("#toast");
   el.textContent = message;
@@ -110,8 +157,10 @@ function toast(message) {
   clearTimeout(state.toastTimer);
   state.toastTimer = setTimeout(() => el.classList.remove("visible"), 2300);
 }
+
 function productCard(product) {
   const saved = state.favorites.has(product.id);
+
   return `<article class="product-card" data-action="product" data-id="${product.id}" tabindex="0" aria-label="${product.title}, $${product.price}">
     <div class="product-image-wrap">
       <img class="product-image" src="${img(product.image)}" alt="${product.title}" loading="lazy" />
@@ -125,82 +174,132 @@ function productCard(product) {
     </div>
   </article>`;
 }
+
 function sectionHeading(title, actionText, action) {
   return `<div class="section-heading"><h3>${title}</h3>${actionText ? `<button class="text-link" type="button" data-action="${action}">${actionText} ${icon("arrow")}</button>` : ""}</div>`;
 }
+
 function searchBox(value = "", placeholder = "Search books, decor, and more…") {
   return `<div class="search-box">${icon("search")}<input type="search" data-input="search" value="${escapeHtml(value)}" placeholder="${placeholder}" aria-label="Search marketplace" /><button class="search-filter" type="button" data-action="filters" aria-label="Filter products">${icon("filter")}</button></div>`;
 }
+
 function escapeHtml(text) {
-  return String(text).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+  return String(text).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[char]));
 }
-function renderNav() {
-  const items = state.role === "Buyer" ? buyerNav : state.role === "Seller" ? sellerNav : adminNav;
-  nav.innerHTML = items.map(([name, glyph]) => `<button type="button" class="nav-item ${state.page === name ? "active" : ""}" data-nav="${name}" aria-label="${name}">${icon(glyph)}<span>${name}</span></button>`).join("");
+
+function saveBuyerData() {
+  localStorage.setItem("sm_accounts", JSON.stringify(state.accounts));
+  localStorage.setItem("sm_current_user", JSON.stringify(state.currentUser));
+  localStorage.setItem("sm_buyer_orders", JSON.stringify(state.buyerOrders));
+  localStorage.setItem("sm_buyer_reviews", JSON.stringify(state.buyerReviews));
+  localStorage.setItem("sm_buyer_messages", JSON.stringify(state.buyerMessages));
 }
-function renderHome() {
-  const visible = products.filter(product => state.category === "All" || product.category === state.category);
-  const featuredProducts = visible.slice(0, 4);
-  const recentProducts = products.slice(-2).filter(product =>
-    (state.category === "All" || product.category === state.category) &&
-    !featuredProducts.some(featured => featured.id === product.id)
-  );
-  return `<div class="screen">
-    <div class="welcome-line"><div><span class="eyebrow">Good afternoon, Alex ☀️</span><h2>Find your next <span>favorite</span></h2></div><img class="welcome-avatar" src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&h=100&q=80" alt="Alex Morgan" /></div>
-    ${searchBox()}
-    ${sectionHeading("Browse by category", "See all", "Explore")}
-    <div class="category-row">${categories.map(([name, glyph]) => `<button class="category-button ${state.category === name ? "active" : ""}" type="button" data-category="${name}"><span class="category-icon">${icon(glyph)}</span><span>${name}</span></button>`).join("")}</div>
-    <div class="promo-card"><div class="promo-copy"><span class="promo-pill">CAMPUS FINDS, BETTER PRICES</span><h3>Good stuff,<br />closer to home.</h3><p>Meet your next favorite find.</p><button class="promo-link" type="button" data-action="Explore">Explore the market ${icon("arrow")}</button></div><div class="promo-art"><img src="${img("photo-1513364776144-60967b0f800f", 220)}" alt="Student-made ceramic pottery" loading="lazy" /></div></div>
-    <section class="product-section">${sectionHeading(state.category === "All" ? "Featured products" : `${state.category} finds`, "See all", "Explore")}<div class="product-grid">${featuredProducts.map(productCard).join("")}</div></section>
-    ${recentProducts.length ? `<section class="product-section recent-heading">${sectionHeading("Recently added", "View all", "Explore")}<div class="product-grid">${recentProducts.map(productCard).join("")}</div></section>` : ""}
-  </div>`;
+
+function saveMarketplaceData() {
+  localStorage.setItem("sm_products", JSON.stringify(products));
+  localStorage.setItem("sm_favorites", JSON.stringify([...state.favorites]));
+  localStorage.setItem("sm_seller_application", JSON.stringify(state.sellerApplication));
 }
+
+function buyerName() {
+  return state.currentUser?.name || "Alex Morgan";
+}
+
+function buyerAvatar() {
+  return state.currentUser?.avatar || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&h=100&q=80";
+}
+
+function getBuyerMessages(sellerName) {
+  if (!Array.isArray(state.buyerMessages[sellerName])) {
+    state.buyerMessages[sellerName] = [];
+  }
+  return state.buyerMessages[sellerName];
+}
+
 function renderExplore() {
   const query = state.query.toLowerCase();
-  const selected = products.filter(product =>
+  let selected = products.filter(product =>
     (state.searchCategory === "All items" || product.category === state.searchCategory) &&
+    product.price <= state.maxPrice &&
+    (state.availability === "All" || (state.availability === "Available" ? product.stock > 0 : product.stock === 0)) &&
     (!query || `${product.title} ${product.category} ${product.seller} ${product.description}`.toLowerCase().includes(query))
   );
+  selected = [...selected].sort((a, b) => {
+    if (state.sortBy === "Price: low to high") return a.price - b.price;
+    if (state.sortBy === "Price: high to low") return b.price - a.price;
+    if (state.sortBy === "Name") return a.title.localeCompare(b.title);
+    return b.id - a.id;
+  });
   return `<div class="screen"><h2 class="page-title">Explore</h2><p class="page-subtitle">A little bit of everything, right around campus.</p>
     ${searchBox(state.query, "What are you looking for?")}
     <div class="filter-row">${["All items", "Food", "Fashion", "Electronics", "Books", "Accessories", "Others"].map(category => `<button class="filter-chip ${state.searchCategory === category ? "selected" : ""}" type="button" data-filter="${category}">${category}</button>`).join("")}</div>
+    <div class="explore-toolbar">
+      <label>Max price <span>$${state.maxPrice}</span><input type="range" data-input="max-price" min="5" max="100" step="1" value="${state.maxPrice}" /></label>
+      <label>Availability<select data-input="availability"><option ${state.availability === "All" ? "selected" : ""}>All</option><option ${state.availability === "Available" ? "selected" : ""}>Available</option><option ${state.availability === "Unavailable" ? "selected" : ""}>Unavailable</option></select></label>
+      <label>Sort<select data-input="sort"><option ${state.sortBy === "Newest" ? "selected" : ""}>Newest</option><option ${state.sortBy === "Price: low to high" ? "selected" : ""}>Price: low to high</option><option ${state.sortBy === "Price: high to low" ? "selected" : ""}>Price: high to low</option><option ${state.sortBy === "Name" ? "selected" : ""}>Name</option></select></label>
+    </div>
     <p class="result-count">${selected.length} ${selected.length === 1 ? "find" : "finds"} around Northbridge</p>
     ${selected.length ? `<div class="product-grid">${selected.map(productCard).join("")}</div>` : `<div class="empty-state"><div class="empty-illustration">${icon("explore")}</div><h3>No finds just yet</h3><p>Try another search or category. Your next favorite thing is out there.</p><button class="secondary-button" type="button" data-action="clear-search">Clear search</button></div>`}
   </div>`;
 }
+
 function renderWishlist() {
   const saved = products.filter(product => state.favorites.has(product.id));
   return `<div class="screen"><h2 class="page-title">Your wishlist</h2><p class="page-subtitle">Keep the good ones close while you decide.</p>
     ${saved.length ? `<div class="product-grid">${saved.map(productCard).join("")}</div>` : `<div class="empty-state"><div class="empty-illustration">${icon("heart")}</div><h3>Save a little something</h3><p>Tap the heart on a find you love and it’ll be waiting here.</p><button class="primary-button" type="button" data-action="Explore">Explore the market</button></div>`}
   </div>`;
 }
+
 function renderOrders() {
-  const orders = [
-    { title: "Vintage desk lamp", date: "Oct 18 · Pickup at Student Union", price: 16, status: "Ready for pickup", statusClass: "green", image: "photo-1507473885765-e6ed057f782c" },
-    { title: "Organic chemistry notes", date: "Oct 12 · Completed", price: 8, status: "Completed", statusClass: "", image: "photo-1544947950-fa07a98d237f" }
-  ];
+  const orders = state.buyerOrders;
   return `<div class="screen"><h2 class="page-title">Your orders</h2><p class="page-subtitle">All your campus pickups, in one place.</p>
-    ${orders.map(order => `<div class="order-history-card"><img src="${img(order.image, 140)}" alt="" /><div class="order-history-copy"><strong>${order.title}</strong><small>${order.date}</small><div class="order-history-bottom"><b>$${order.price}</b><span class="status-badge ${order.statusClass}">${order.status}</span></div></div></div>`).join("")}
+    ${orders.length ? orders.map(order => {
+      const product = productById(order.productId);
+      if (!product) return "";
+      const reviewed = state.buyerReviews.some(review => review.orderId === order.id);
+      return `<div class="order-history-card"><img src="${img(product.image, 140)}" alt="${escapeHtml(product.title)}" /><div class="order-history-copy"><strong>${escapeHtml(product.title)}</strong><small>${escapeHtml(order.date)} · ${escapeHtml(order.pickup || productPickupLocation(product))}</small><div class="order-history-bottom"><b>$${product.price}</b><span class="status-badge ${order.status === "Completed" ? "green" : ""}">${escapeHtml(order.status)}</span></div>${order.status === "Ready for pickup" ? `<button class="text-link" type="button" data-action="confirm-received" data-id="${order.id}">Confirm item received ${icon("arrow")}</button>` : ""}${order.status === "Completed" && !reviewed ? `<button class="text-link" type="button" data-action="rate-product" data-id="${product.id}" data-order-id="${order.id}">Rate this product ${icon("arrow")}</button>` : reviewed ? `<small class="rating-stars">Your review submitted ✓</small>` : ""}</div></div>`;
+    }).join("") : `<div class="empty-state"><div class="empty-illustration">${icon("orders")}</div><h3>No orders yet</h3><p>When you reserve a product, your order and pickup status will appear here.</p><button class="primary-button" type="button" data-action="Explore">Explore the market ${icon("arrow")}</button></div>`}
     <div class="verification-card" style="margin-top:18px"><h3>Picking up your order?</h3><p>Message your seller to find a convenient spot on campus. Remember to meet in a public place.</p></div>
   </div>`;
 }
+
 function menuRow(label, sub, glyph, action) {
   return `<button class="menu-row" type="button" data-action="${action}"><span class="menu-icon">${icon(glyph)}</span><strong>${label}</strong><small>${sub}</small><span class="chevron">›</span></button>`;
 }
+
 function roleControl() {
   return `<div class="role-control"><label for="role-select">Preview workspace</label><select id="role-select" data-input="role"><option ${state.role === "Buyer" ? "selected" : ""}>Buyer</option><option ${state.role === "Seller" ? "selected" : ""}>Seller</option><option ${state.role === "Admin" ? "selected" : ""}>Admin</option></select></div>`;
 }
+
 function renderProfile() {
+  const user = state.currentUser;
   return `<div class="screen"><h2 class="page-title">Your profile</h2><p class="page-subtitle">Your campus community, all in one place.</p>
-    <div class="profile-head"><img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&h=150&q=85" alt="Alex Morgan" /><div><h2>Alex Morgan <span class="seller-check">✓</span></h2><p>Northbridge University · Class of 2027</p><p style="margin-top:5px;color:var(--green)">✓ Verified student</p></div></div>
-    <div class="profile-stats"><div><strong>12</strong><span>Purchases</span></div><div><strong>4.9</strong><span>Community rating</span></div><div><strong>Since ’24</strong><span>Member</span></div></div>
+    <div class="profile-head"><img src="${buyerAvatar()}" alt="${escapeHtml(buyerName())}" /><div><h2>${escapeHtml(buyerName())} <span class="seller-check">✓</span></h2><p>${escapeHtml(user?.email || "Northbridge University · Student community")}</p><p style="margin-top:5px;color:var(--green)">✓ ${user ? "Buyer account" : "Preview profile"}</p></div></div>
+    <div class="profile-stats"><div><strong>${state.buyerOrders.length}</strong><span>Purchases</span></div><div><strong>${state.buyerReviews.length}</strong><span>Reviews</span></div><div><strong>${state.favorites.size}</strong><span>Saved finds</span></div></div>
     ${roleControl()}
-    <div class="menu-list">${menuRow("My orders", "Track your pickups", "orders", "Orders")}${menuRow("Saved finds", `${state.favorites.size} items`, "heart", "Wishlist")}${menuRow("Messages", "Chat with sellers", "messages", "Messages")}${menuRow("Become a seller", "Set up your campus store", "store", "Seller registration")}${menuRow("Sign in / create account", "Buyer registration", "profile", "Authentication")}${menuRow("Admin sign in", "University administrators", "shield", "Admin login")}${menuRow("About StudentMarket", "How campus trading works", "book", "Welcome")}${menuRow("Help & support", "We’re happy to help", "shield", "help")}</div>
+    <div class="menu-list">${menuRow("My orders", "Track your pickups", "orders", "Orders")}${menuRow("Saved finds", `${state.favorites.size} items`, "heart", "Wishlist")}${menuRow("Messages", "Chat with sellers", "messages", "Messages")}${menuRow("Become a seller", "Set up your campus store", "store", "Seller registration")}${menuRow(user ? "Sign out" : "Sign in / create account", user ? "Sign out of this buyer account" : "Buyer registration", "profile", user ? "buyer-logout" : "Authentication")}${menuRow("Admin sign in", "University administrators", "shield", "Admin login")}${menuRow("About StudentMarket", "How campus trading works", "book", "Welcome")}${menuRow("Help & support", "We’re happy to help", "shield", "help")}</div>
   </div>`;
 }
+
+function renderRating() {
+  const product = productById(state.selectedProduct);
+  if (!product) return renderOrders();
+  return `<div class="screen"><button class="detail-back" type="button" data-action="back">${icon("back")} Back to orders</button><h2 class="page-title">Rate this product</h2><p class="page-subtitle">Share an honest review to help other students shop with confidence.</p>
+    <div class="seller-card"><img src="${img(product.image, 140)}" alt="${escapeHtml(product.title)}"/><div class="seller-card-copy"><strong>${escapeHtml(product.title)}</strong><small>$${product.price} · ${escapeHtml(product.seller)}</small></div></div>
+    <form data-form="buyer-rating"><input type="hidden" name="orderId" value="${escapeHtml(state.selectedOrderId || "")}"/><div class="form-field"><label for="buyer-rating-score">Your rating</label><select id="buyer-rating-score" name="rating" required><option value="5">★★★★★ - Excellent</option><option value="4">★★★★ - Good</option><option value="3">★★★ - Okay</option><option value="2">★★ - Not great</option><option value="1">★ - Poor</option></select></div><div class="form-field"><label for="buyer-rating-comment">Your review</label><textarea id="buyer-rating-comment" name="comment" placeholder="How was the product and your experience with the seller?" required minlength="5"></textarea></div><button class="primary-button full-button" type="submit">Submit review ${icon("arrow")}</button></form>
+  </div>`;
+}
+
 function renderWelcome() {
   return `<div class="screen"><div class="empty-state" style="padding-top:35px"><span class="brand-mark" style="width:66px;height:66px;margin:0 auto 17px"><svg viewBox="0 0 32 32" fill="none"><path d="M5 11.5 16 6l11 5.5v13L16 30 5 24.5v-13Z" fill="currentColor"/><path d="M10 15h12M10 19h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span><span class="eyebrow">NORTHBRIDGE UNIVERSITY</span><h2 style="margin:9px auto 8px;font:800 24px var(--font-heading)">Good finds, good neighbors.</h2><p>Meet the campus marketplace made for students. Discover thoughtful finds, chat with student sellers, and keep it all local.</p><div style="width:100%;margin-top:22px"><button class="primary-button full-button" type="button" data-action="Onboarding">See how it works ${icon("arrow")}</button><button class="secondary-button full-button" style="margin-top:9px" type="button" data-action="Authentication">I already have an account</button></div></div></div>`;
 }
+
 function renderOnboarding() {
   return `<div class="screen"><button class="detail-back" type="button" data-action="back">${icon("back")} Back</button><div class="promo-card" style="height:195px;margin-top:8px"><div class="promo-copy"><span class="promo-pill">MADE FOR YOUR CAMPUS</span><h3>Good things,<br/>closer together.</h3><p>Find a new favorite from a neighbor.</p></div><div class="promo-art"><img src="${img("photo-1524995997946-a1c2e315a42f", 240)}" alt="Books ready to be discovered" /></div></div>
     <span class="eyebrow">A BETTER WAY TO BUY AND SELL ON CAMPUS</span><h2 class="page-title" style="margin-top:8px">Your campus community, in one place.</h2><p class="page-subtitle">A trusted little marketplace for the things students need, make, and pass along.</p>
@@ -208,13 +307,15 @@ function renderOnboarding() {
     <button class="primary-button full-button" type="button" data-action="Authentication">Create your free account ${icon("arrow")}</button>
   </div>`;
 }
+
 function renderAuthentication() {
   return `<div class="screen"><button class="detail-back" type="button" data-action="back">${icon("back")} Back</button><div style="text-align:center;padding:11px 0 17px"><span class="brand-mark" style="display:inline-grid;width:48px;height:48px"><svg viewBox="0 0 32 32" fill="none"><path d="M5 11.5 16 6l11 5.5v13L16 30 5 24.5v-13Z" fill="currentColor"/><path d="M10 15h12M10 19h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span><h2 class="page-title" style="margin-top:10px">Welcome to your campus market</h2><p class="page-subtitle" style="margin-bottom:0">A Northbridge student email gets you started.</p></div>
     <div class="filter-row" style="margin-top:8px"><button class="filter-chip ${state.authTab !== "register" ? "selected" : ""}" type="button" data-action="auth-login">Log in</button><button class="filter-chip ${state.authTab === "register" ? "selected" : ""}" type="button" data-action="auth-register">Create account</button></div>
-    <form data-form="authentication"><div class="form-field"><label for="auth-email">University email</label><input id="auth-email" type="email" placeholder="you@northbridge.edu" required /></div><div class="form-field"><label for="auth-password">Password</label><input id="auth-password" type="password" placeholder="At least 8 characters" required /></div>${state.authTab === "register" ? `<div class="form-field"><label for="auth-name">Your name</label><input id="auth-name" placeholder="First and last name" required /></div>` : `<button class="text-link" style="margin:0 0 13px" type="button" data-action="forgot-password">Forgot password?</button>`}<button class="primary-button full-button" type="submit">${state.authTab === "register" ? "Create student account" : "Log in"}</button></form>
+    <form data-form="authentication"><div class="form-field"><label for="auth-email">University email</label><input id="auth-email" name="email" type="email" placeholder="you@northbridge.edu" required /></div><div class="form-field"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" placeholder="At least 8 characters" minlength="8" required /></div>${state.authTab === "register" ? `<div class="form-field"><label for="auth-name">Full name</label><input id="auth-name" name="name" placeholder="First and last name" required /></div><div class="form-field"><label for="auth-student-id">Student ID</label><input id="auth-student-id" name="studentId" placeholder="NBU-24-0000" required /></div><div class="form-field"><label for="auth-program">Study program</label><input id="auth-program" name="studyProgram" placeholder="e.g. Computer Science" required /></div><div class="form-field"><label for="auth-confirm-password">Confirm password</label><input id="auth-confirm-password" type="password" name="confirmPassword" placeholder="Re-enter your password" minlength="8" required /></div>` : `<button class="text-link" style="margin:0 0 13px" type="button" data-action="forgot-password">Forgot password?</button>`}<button class="primary-button full-button" type="submit">${state.authTab === "register" ? "Create student account" : "Log in"}</button></form>
     <div class="verification-card" style="margin-top:17px"><p>🔒 Your university email is only used to verify your campus membership. Your details stay private.</p></div>
   </div>`;
 }
+
 function productGallery(product) {
   const supportingImages = {
     Books: ["photo-1512820790803-83ca734da794", "photo-1495446815901-a7297e633e8d", "photo-1507842217343-583bb7270b66"],
@@ -226,6 +327,7 @@ function productGallery(product) {
   };
   return [product.image, ...(supportingImages[product.category] || supportingImages.Others)].slice(0, 4);
 }
+
 function productPickupLocation(product) {
   const locations = {
     1: "Northbridge Library · Main entrance",
@@ -241,11 +343,13 @@ function productPickupLocation(product) {
   };
   return locations[product.id] || "Northbridge Student Union";
 }
+
 function renderAdminLogin() {
   return `<div class="screen"><button class="detail-back" type="button" data-action="back">${icon("back")} Back</button><div style="padding:18px 0 12px"><span class="menu-icon" style="width:42px;height:42px">${icon("shield")}</span><h2 class="page-title" style="margin-top:12px">Marketplace admin</h2><p class="page-subtitle">Sign in with your university administrator account.</p></div>
     <form data-form="admin-login"><div class="form-field"><label for="admin-email">Administrator email</label><input id="admin-email" type="email" placeholder="name@northbridge.edu" required /></div><div class="form-field"><label for="admin-password">Password</label><input id="admin-password" type="password" placeholder="Enter your password" required /></div><div class="verification-card"><p>Admin access is restricted to authorized Northbridge University staff. All actions are logged.</p></div><button class="primary-button full-button" type="submit">Secure sign in ${icon("arrow")}</button></form>
   </div>`;
 }
+
 function renderProductDetail() {
   const product = productById(state.selectedProduct) || products[0];
   const images = productGallery(product);
@@ -258,13 +362,15 @@ function renderProductDetail() {
     </div>
     <div class="detail-top"><h1>${product.title}</h1><span class="detail-price">$${product.price}</span></div>
     <div class="detail-meta"><span class="detail-condition">${product.tag}</span><span>·</span><span>Listed ${product.time}</span><span class="status-badge ${product.stock === 0 ? "red" : "green"}" style="margin-left:auto">${product.stock === 0 ? "Sold out" : "Available"}</span></div>
-    <div class="detail-rating-line"><span class="rating-stars">★</span><strong>${product.rating}</strong><span>Seller rating · 12 reviews</span></div>
+    <div class="detail-rating-line"><span class="rating-stars">★</span><strong>${product.rating}</strong><span>Seller rating · ${state.buyerReviews.filter(review => review.productId === product.id).length + 12} reviews</span></div>
     <h3 class="detail-label">About this item</h3><p class="detail-copy">${product.description}</p>
     <div class="pickup-card"><span class="pickup-icon">${icon("pin")}</span><div><strong>Campus pickup</strong><small>${productPickupLocation(product)}</small></div><span class="pickup-chevron">›</span></div>
     <h3 class="detail-label seller-section-label">Seller</h3><div class="seller-card"><img src="${people[product.seller.split(" ")[0]] || people.Maya}" alt="" /><div class="seller-card-copy"><strong>${product.seller} <span class="seller-check">✓</span></strong><small>Verified student seller · ★ ${product.rating} rating</small></div><button class="text-link" type="button" data-action="seller-profile">Profile ${icon("arrow")}</button></div>
-    <div class="detail-actions"><button class="primary-button" type="button" data-action="contact">${icon("messages")} Contact seller</button><button class="secondary-button wishlist-action ${saved ? "saved" : ""}" type="button" data-action="favorite" data-id="${product.id}">${icon(saved ? "heartFill" : "heart")} ${saved ? "Saved" : "Add to wishlist"}</button></div>
+    <div class="detail-actions"><button class="primary-button" type="button" data-action="place-order" data-id="${product.id}" ${product.stock === 0 ? "disabled" : ""}>${icon("orders")} ${product.stock === 0 ? "Sold out" : "Reserve item"}</button><button class="secondary-button" type="button" data-action="contact">${icon("messages")} Contact seller</button><button class="secondary-button wishlist-action ${saved ? "saved" : ""}" type="button" data-action="favorite" data-id="${product.id}">${icon(saved ? "heartFill" : "heart")} ${saved ? "Saved" : "Add to wishlist"}</button></div>
+    ${state.buyerReviews.some(review => review.productId === product.id) ? `<h3 class="detail-label">Buyer reviews</h3>${state.buyerReviews.filter(review => review.productId === product.id).map(review => `<div class="verification-card"><span class="rating-stars">${"★".repeat(review.rating)}${"☆".repeat(5-review.rating)}</span><p>${escapeHtml(review.comment)}</p><small>${escapeHtml(review.name)} · ${escapeHtml(review.date)}</small></div>`).join("")}` : ""}
   </div>`;
 }
+
 function renderSellerProfile() {
   const product = productById(state.selectedProduct) || products[0];
   const sellerName = product.seller;
@@ -276,6 +382,7 @@ function renderSellerProfile() {
     <button class="primary-button full-button" style="margin-top:16px" type="button" data-action="contact">${icon("messages")} Message ${sellerName.split(" ")[0]}</button>
   </div>`;
 }
+
 function renderChat() {
   const sellerMode = state.role === "Seller";
   if (state.page === "Messages" && !state.chatWith) return renderMessages();
@@ -283,10 +390,11 @@ function renderChat() {
   const otherAvatar = people[otherName.split(" ")[0]] || people.Maya;
   const returnLabel = state.chatReturnPage === "Product detail" ? "Back to product" : `Back to ${state.chatReturnPage.toLowerCase()}`;
   return `<div class="screen"><div class="chat-header"><button type="button" data-action="back" aria-label="${returnLabel}">${icon("back")}</button><img src="${otherAvatar}" alt="" /><div class="chat-header-copy"><strong>${otherName}</strong><small>● Active now</small></div><button class="icon-button" style="margin-left:auto" type="button" data-action="chat-info" aria-label="Conversation details">${icon("more")}</button></div>
-    <div class="chat-messages"><span class="chat-date">TODAY, 11:24 AM</span><div class="bubble incoming">Hi! Is the Calculus textbook still available?<time>11:24 AM</time></div><div class="bubble outgoing">Hey! Yes, it is. I can meet by the library after class today.<time>11:26 AM</time></div><div class="bubble incoming">That works perfectly. See you there!<time>11:28 AM</time></div></div>
+    <div class="chat-messages"><span class="chat-date">YOUR CONVERSATION</span>${getBuyerMessages(otherName).length ? getBuyerMessages(otherName).map(message => `<div class="bubble ${message.sender === "buyer" ? "outgoing" : "incoming"}">${escapeHtml(message.text)}<time>${escapeHtml(message.time)}</time></div>`).join("") : `<div class="empty-state" style="padding:16px 8px"><p>Start a conversation with ${escapeHtml(otherName)} about the product or campus pickup.</p></div>`}</div>
     <form class="chat-input" data-form="chat"><input name="message" placeholder="Write a message…" aria-label="Message" autocomplete="off" /><button type="submit" aria-label="Send message">${icon("send")}</button></form>
   </div>`;
 }
+
 function renderMessages() {
   const conversations = [
     ["Maya Chen", "photo-1534528741775-53994a69daeb", "That works perfectly. See you there!", "11:28 AM", "2"],
@@ -297,6 +405,7 @@ function renderMessages() {
     ${conversations.map(([name, photo, message, time, count]) => `<div class="conversation" data-action="open-chat" data-name="${name}"><img src="${img(photo, 120)}" alt="" /><div class="conversation-copy"><strong>${name} <span class="seller-check">✓</span></strong><p>${message}</p></div><div class="conversation-meta">${time}${count ? `<b>${count}</b>` : ""}</div></div>`).join("")}
   </div>`;
 }
+
 function renderDashboard() {
   const admin = state.role === "Admin";
   const sellerListings = products.filter(product => product.seller === "Maya Chen");
@@ -327,14 +436,19 @@ function renderDashboard() {
     </div>
   </div>`;
 }
+
 function renderSellerRegistration() {
   return `<div class="screen"><button class="detail-back" type="button" data-action="back">${icon("back")} Back to profile</button><h2 class="page-title">Open your campus shop</h2><p class="page-subtitle">A few details, a quick student check, and you’re on your way.</p>
     <div class="verification-card"><div class="verification-mark">${icon("shield")}</div><h3>Student sellers, verified</h3><p>We verify every seller with their university email and student ID. It keeps our marketplace friendly, safe, and just for campus.</p></div>
-    <div class="form-field"><label for="store-name">Store name</label><input id="store-name" placeholder="e.g. Maya’s study nook" /></div>
-    <div class="form-field"><label for="student-email">University email</label><input id="student-email" type="email" placeholder="you@northbridge.edu" /><span class="form-hint">Use your active Northbridge student email</span></div>
-    <div class="form-field"><label for="student-id">Student ID</label><input id="student-id" placeholder="Your university ID number" /></div>
-    <div class="upload-box">＋<div><strong>Add a photo of your student ID</strong>Only used for verification · Never shown publicly</div></div>
-    <button class="primary-button full-button" type="button" data-action="submit-verification">Submit for verification ${icon("arrow")}</button>
+    <form data-form="seller-registration">
+    <div class="form-field"><label for="store-name">Store name</label><input id="store-name" name="storeName" placeholder="e.g. Maya’s study nook" required /></div>
+    <div class="form-field"><label for="store-description">Store description</label><textarea id="store-description" name="storeDescription" placeholder="Tell buyers what you make or sell" required minlength="10"></textarea></div>
+    <div class="form-field"><label for="student-email">University email</label><input id="student-email" name="email" type="email" placeholder="you@northbridge.edu" required /><span class="form-hint">Use your active Northbridge student email</span></div>
+    <div class="form-field"><label for="student-id">Student ID</label><input id="student-id" name="studentId" placeholder="Your university ID number" required /></div>
+    <div class="form-field"><label for="seller-contact">Contact number</label><input id="seller-contact" name="contact" type="tel" placeholder="+1..." required /></div>
+    <div class="upload-box">＋<div><strong>Add verification documents</strong>Student ID or official enrollment proof · Never shown publicly</div></div>
+    <button class="primary-button full-button" type="submit">Submit for verification ${icon("arrow")}</button>
+    </form>
     <p style="text-align:center;color:#8f8983;font-size:9px;line-height:1.6">Verification usually takes 1–2 university days.</p>
   </div>`;
 }
@@ -351,7 +465,7 @@ function renderSellerProducts() {
   return `<div class="screen"><div class="section-heading"><div><h2 class="page-title" style="font-size:21px">Your products</h2><p class="page-subtitle" style="margin:5px 0 0">Keep your little shop up to date.</p></div><div style="display:flex;align-items:center;gap:10px"><button class="text-link" type="button" data-action="Inventory">Inventory</button>${button(`${icon("plus")} Add`, "add-product", "primary-button")}</div></div>
     <div class="filter-row" style="margin-top:17px"><button class="filter-chip selected">All · 14</button><button class="filter-chip">Active · 12</button><button class="filter-chip">Drafts · 2</button><button class="filter-chip">Sold · 8</button></div>
     <div class="table-list"><div class="table-header"><span>PRODUCT</span><span>STATUS</span></div>
-      ${listings.map(product => `<div class="listing-row"><img src="${img(product.image, 120)}" alt="" /><div class="listing-copy"><strong>${product.title}</strong><small>$${product.price} · ${product.stock} in stock</small></div><button class="status-badge ${product.stock === 0 ? "red" : product.stock <= 2 ? "" : "green"}" type="button" data-action="edit-product" data-id="${product.id}">${product.stock === 0 ? "Sold out" : product.stock <= 2 ? "Low stock" : "Active"}</button></div>`).join("")}
+      ${listings.map(product => `<div class="listing-row"><img src="${img(product.image, 120)}" alt="" /><div class="listing-copy"><strong>${product.title}</strong><small>$${product.price} · ${product.stock} in stock</small></div><div style="display:flex;gap:5px"><button class="status-badge ${product.stock === 0 ? "red" : product.stock <= 2 ? "" : "green"}" type="button" data-action="edit-product" data-id="${product.id}">${product.stock === 0 ? "Sold out" : product.stock <= 2 ? "Low stock" : "Edit"}</button><button class="seller-reject-button" type="button" data-action="delete-product" data-id="${product.id}" aria-label="Delete ${escapeHtml(product.title)}">Delete</button></div></div>`).join("")}
     </div>
   </div>`;
 }
@@ -406,6 +520,7 @@ function renderSalesHistory() {
     ${["Calculus, 9th Edition|$18|Oct 20 · Jamie Wilson", "Ceramic pour-over set|$24|Oct 19 · Taylor Green", "Canvas tote · terracotta|$12|Oct 18 · Riley Park", "Desk lamp · warm glow|$16|Oct 16 · Jordan Lee"].map((item, index) => { const [title, price, buyer] = item.split("|"); return `<div class="order-history-card"><img src="${img(products[index].image, 130)}" alt="" /><div class="order-history-copy"><strong>${title}</strong><small>${buyer}</small><div class="order-history-bottom"><b>${price}</b><span class="status-badge green">Completed</span></div></div></div>`; }).join("")}
   </div>`;
 }
+
 function renderAdminList(page) {
   if (page === "Sellers") {
     const metrics = [
@@ -484,6 +599,7 @@ function render() {
     Store: renderStore,
     "Product detail": renderProductDetail,
     "Seller profile": renderSellerProfile,
+    "Rate product": renderRating,
     Chat: renderChat,
     "Seller registration": renderSellerRegistration,
     "Verification status": renderVerification,
@@ -528,6 +644,7 @@ function toggleFavorite(id) {
     state.favorites.add(productId);
     toast("Saved to your wishlist");
   }
+  localStorage.setItem("sm_favorites", JSON.stringify([...state.favorites]));
   render();
 }
 function onAction(target) {
@@ -546,6 +663,7 @@ function onAction(target) {
   }
   if (action === "back") {
     if (state.page === "Seller profile") setPage("Product detail");
+    else if (state.page === "Rate product") setPage("Orders");
     else if (state.page === "Chat") setPage(state.chatReturnPage || (state.chatRole === "seller" ? "Messages" : state.previousPage));
     else if (state.page === "Seller detail") setPage("Sellers");
     else if (state.page === "Add product" || state.page === "Edit product" || state.page === "Inventory") setPage("Products");
@@ -553,6 +671,42 @@ function onAction(target) {
     return;
   }
   if (action === "Explore") { state.category = "All"; state.query = ""; state.searchCategory = "All items"; setPage("Explore"); return; }
+  if (action === "place-order") {
+    const product = productById(id);
+    if (!product || product.stock < 1) { toast("This product is currently unavailable"); return; }
+    if (!state.currentUser) { state.authTab = "login"; state.previousPage = "Product detail"; setPage("Authentication"); toast("Please sign in before reserving an item"); return; }
+    const order = { id: `order-${Date.now()}`, productId: product.id, status: "Ready for pickup", date: new Date().toLocaleDateString(), pickup: productPickupLocation(product) };
+    state.buyerOrders.unshift(order);
+    product.stock = Math.max(0, product.stock - 1);
+    saveBuyerData();
+    saveMarketplaceData();
+    toast("Item reserved. Contact the seller to arrange pickup.");
+    setPage("Orders");
+    return;
+  }
+  if (action === "confirm-received") {
+    const order = state.buyerOrders.find(item => String(item.id) === String(id));
+    if (!order) return;
+    order.status = "Completed";
+    saveBuyerData();
+    toast("Order marked as completed. You can now leave a review.");
+    setPage("Orders");
+    return;
+  }
+  if (action === "rate-product") {
+    state.selectedProduct = Number(id);
+    state.selectedOrderId = target.dataset.orderId || "";
+    state.previousPage = "Orders";
+    setPage("Rate product");
+    return;
+  }
+  if (action === "buyer-logout") {
+    state.currentUser = null;
+    saveBuyerData();
+    toast("You have signed out");
+    setPage("Profile");
+    return;
+  }
   if (action === "notifications") { toast("You’re all caught up!"); return; }
   if (action === "filters") { setPage("Explore"); toast("Choose a category to narrow your finds"); return; }
   if (action === "clear-search") { state.query = ""; state.searchCategory = "All items"; render(); return; }
@@ -575,19 +729,48 @@ function onAction(target) {
     return;
   }
   if (action === "Seller registration") { state.previousPage = state.page; setPage("Seller registration"); return; }
-  if (action === "submit-verification") { state.sellerVerified = false; setPage("Verification status"); toast("Application submitted for review"); return; }
+  if (action === "submit-verification") {
+    state.sellerVerified = false;
+    localStorage.setItem("sm_seller_verified", "false");
+    setPage("Verification status");
+    toast("Application submitted for review");
+    return;
+  }
   if (action === "add-product") { state.previousPage = "Products"; setPage("Add product"); return; }
   if (action === "edit-product") { state.selectedProduct = Number(id || 1); state.previousPage = "Products"; setPage("Edit product"); return; }
   if (action === "increase-stock" || action === "decrease-stock") {
     const product = productById(id);
     if (product && product.seller === "Maya Chen") {
       product.stock = Math.max(0, product.stock + (action === "increase-stock" ? 1 : -1));
+      saveMarketplaceData();
       setPage("Inventory");
       toast(`Stock updated: ${product.stock} available`);
     }
     return;
   }
-  if (action === "save-store") { toast("Store profile updated"); return; }
+  if (action === "delete-product") {
+    const productIndex = products.findIndex(product => String(product.id) === String(id) && product.seller === "Maya Chen");
+    if (productIndex !== -1) {
+      const title = products[productIndex].title;
+      if (window.confirm(`Delete "${title}"? This cannot be undone.`)) {
+        products.splice(productIndex, 1);
+        saveMarketplaceData();
+        setPage("Products");
+        toast("Listing deleted");
+      }
+    }
+    return;
+  }
+  if (action === "save-store") {
+    const storeName = document.querySelector("#store-about")?.closest(".screen")?.querySelector(".store-banner-copy strong")?.firstChild;
+    localStorage.setItem("sm_store_profile", JSON.stringify({
+      about: document.querySelector("#store-about")?.value || "",
+      pickup: document.querySelector("#pickup")?.value || "",
+      availability: document.querySelector("#availability")?.value || ""
+    }));
+    toast("Store profile updated");
+    return;
+  }
   if (action === "confirm-order") { toast("Pickup confirmed — the buyer has been notified"); return; }
   if (action === "sales-history") { setPage("Sales history"); return; }
   if (action === "approve-seller" || action === "reject-seller") {
@@ -597,6 +780,10 @@ function onAction(target) {
       toast("This seller application has already been reviewed");
       setPage("Sellers");
       return;
+    }
+    if (seller.name === "Maya Chen") {
+      state.sellerVerified = nextStatus === "Verified";
+      localStorage.setItem("sm_seller_verified", String(state.sellerVerified));
     }
     state.sellerFilter = "All";
     toast(`${seller.name} ${nextStatus === "Verified" ? "approved" : "rejected"}`);
@@ -657,6 +844,14 @@ document.addEventListener("click", event => {
   onAction(target);
 });
 document.addEventListener("input", event => {
+  if (event.target.matches('[data-input="max-price"]')) {
+    state.maxPrice = Number(event.target.value);
+    localStorage.setItem("sm_max_price", String(state.maxPrice));
+    render();
+    const range = content.querySelector('[data-input="max-price"]');
+    if (range) range.focus();
+    return;
+  }
   if (event.target.matches('[data-input="seller-search"]')) {
     state.sellerQuery = event.target.value;
     const cursor = event.target.selectionStart;
@@ -681,31 +876,116 @@ document.addEventListener("input", event => {
 });
 document.addEventListener("change", event => {
   if (event.target.matches('[data-input="role"]')) changeRole(event.target.value);
+  if (event.target.matches('[data-input="availability"]')) {
+    state.availability = event.target.value;
+    render();
+  }
+  if (event.target.matches('[data-input="sort"]')) {
+    state.sortBy = event.target.value;
+    render();
+  }
 });
 document.addEventListener("submit", event => {
+  if (event.target.matches('[data-form="seller-registration"]')) {
+    event.preventDefault();
+    const form = event.target;
+    const data = new FormData(form);
+    const email = String(data.get("email")).trim().toLowerCase();
+    const studentId = String(data.get("studentId")).trim();
+    if (!email.endsWith("@northbridge.edu")) {
+      toast("Use a valid @northbridge.edu university email");
+      return;
+    }
+    if (studentId.length < 4) {
+      toast("Enter a valid student ID");
+      return;
+    }
+    state.sellerApplication = {
+      status: "Pending",
+      storeName: String(data.get("storeName")).trim(),
+      storeDescription: String(data.get("storeDescription")).trim(),
+      email,
+      studentId,
+      contact: String(data.get("contact")).trim(),
+      submittedAt: new Date().toISOString()
+    };
+    state.sellerVerified = false;
+    saveMarketplaceData();
+    setPage("Verification status");
+    toast("Seller application submitted for review");
+    return;
+  }
   if (event.target.matches('[data-form="chat"]')) {
     event.preventDefault();
     const input = event.target.elements.message;
     const message = input.value.trim();
     if (!message) return;
+    const conversation = getBuyerMessages(state.chatWith || "Maya Chen");
+    conversation.push({ sender: state.role === "Seller" ? "seller" : "buyer", text: message, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+    saveBuyerData();
+    render();
     const area = content.querySelector(".chat-messages");
-    area.insertAdjacentHTML("beforeend", `<div class="bubble outgoing">${escapeHtml(message)}<time>Now</time></div>`);
-    input.value = "";
-    area.scrollTop = area.scrollHeight;
+    if (area) area.scrollTop = area.scrollHeight;
     return;
   }
   if (event.target.matches('[data-form="authentication"]')) {
     event.preventDefault();
-    state.role = "Buyer";
-    setPage("Home");
-    toast("Welcome to the Northbridge community");
+    const form = event.target;
+    const email = form.querySelector('[name="email"]').value.trim().toLowerCase();
+    const password = form.querySelector('[name="password"]').value;
+    if (state.authTab === "register") {
+      const name = form.querySelector('[name="name"]').value.trim();
+      const studentId = form.querySelector('[name="studentId"]').value.trim();
+      const studyProgram = form.querySelector('[name="studyProgram"]').value.trim();
+      const confirmPassword = form.querySelector('[name="confirmPassword"]').value;
+      if (!email.endsWith("@northbridge.edu")) { toast("Use your @northbridge.edu university email"); return; }
+      if (password.length < 8) { toast("Password must contain at least 8 characters"); return; }
+      if (password !== confirmPassword) { toast("Passwords do not match"); return; }
+      if (state.accounts.some(account => account.email === email)) { toast("An account with this email already exists"); return; }
+      if (state.accounts.some(account => account.studentId === studentId)) { toast("An account with this student ID already exists"); return; }
+      const account = { id: Date.now(), name, studentId, studyProgram, email, password, role: "Buyer" };
+      state.accounts.push(account);
+      state.currentUser = { id: account.id, name, email, role: "Buyer" };
+      saveBuyerData();
+      state.role = "Buyer";
+      setPage("Home");
+      toast("Your buyer account has been created");
+    } else {
+      const account = state.accounts.find(item => item.email === email && item.password === password);
+      if (!account) { toast("Email or password is incorrect"); return; }
+      state.currentUser = { id: account.id, name: account.name, email: account.email, role: "Buyer" };
+      saveBuyerData();
+      state.role = "Buyer";
+      setPage("Home");
+      toast(`Welcome back, ${account.name}`);
+    }
+    return;
+  }
+  if (event.target.matches('[data-form="buyer-rating"]')) {
+    event.preventDefault();
+    const form = event.target;
+    const data = new FormData(form);
+    const orderId = String(data.get("orderId") || state.selectedOrderId || "");
+    const productId = Number(state.selectedProduct);
+    const alreadyReviewed = state.buyerReviews.some(review => review.orderId === orderId && orderId);
+    if (alreadyReviewed) { toast("You have already reviewed this order"); setPage("Orders"); return; }
+    state.buyerReviews.push({ id: Date.now(), orderId, productId, rating: Number(data.get("rating")), comment: String(data.get("comment")).trim(), name: buyerName(), date: new Date().toLocaleDateString() });
+    saveBuyerData();
+    toast("Thank you. Your review has been submitted.");
+    setPage("Orders");
     return;
   }
   if (event.target.matches('[data-form="admin-login"]')) {
     event.preventDefault();
+    const email = event.target.querySelector('[id="admin-email"]')?.value.trim().toLowerCase();
+    const password = event.target.querySelector('[id="admin-password"]')?.value || "";
+    if (!email?.endsWith("@northbridge.edu") || password.length < 8) {
+      toast("Use a valid Northbridge admin account");
+      return;
+    }
     state.role = "Admin";
     setPage("Dashboard");
-    toast("Signed in to the admin preview");
+    toast("Signed in to the admin workspace");
     return;
   }
   if (event.target.matches('[data-form="product"]')) {
@@ -737,6 +1017,7 @@ document.addEventListener("submit", event => {
     };
     if (existing) Object.assign(existing, updatedProduct);
     else products.unshift(updatedProduct);
+    saveMarketplaceData();
     setPage("Products");
     toast(existing ? "Listing updated" : "Your listing is live on campus");
   }
