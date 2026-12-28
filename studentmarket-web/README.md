@@ -23,6 +23,7 @@ npm run dev
 Visit `http://localhost:3000`.
 
 ## Documentation
+- [Project Analysis & Flutter Migration](docs/PROJECT_ANALYSIS.md)
 - [Application Flow](docs/APPLICATION_FLOW.md)
 - [Use Case Summary](docs/USE_CASE.md)
 - [Team Tasks (3 Developers)](docs/TEAM_TASKS.md)

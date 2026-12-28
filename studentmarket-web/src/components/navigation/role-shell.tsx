@@ -94,7 +94,7 @@ function RoleShellInner({
     navItems.find((item) => pathname.startsWith(item.href))?.label ?? roleLabel;
 
   return (
-    <div className="flex min-h-screen bg-[#FFF8F3]">
+    <div className="flex min-h-screen w-full max-w-full overflow-x-clip bg-[#FFF8F3]">
       {/* Desktop Sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-[#EEEEEE] bg-white lg:flex">
         <div className="border-b border-[#EEEEEE] px-5 py-4">
@@ -162,20 +162,20 @@ function RoleShellInner({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-[#EEEEEE] bg-white px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="lg:hidden">
+        <header className="sticky top-0 z-20 flex h-16 w-full max-w-full items-center justify-between gap-2 border-b border-[#EEEEEE] bg-white px-3 sm:gap-3 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+            <div className="shrink-0 lg:hidden">
               <BrandLogo compact />
             </div>
-            <h1 className="truncate font-heading text-lg font-semibold text-[#252525]">
+            <h1 className="min-w-0 truncate font-heading text-base font-semibold text-[#252525] sm:text-lg">
               {activeLabel}
             </h1>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
             <DemoRoleSwitcher compact />
             <div className="hidden items-center gap-2.5 border-l border-[#EEEEEE] pl-3 sm:flex">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFF0E5] text-xs font-semibold text-[#C24F0E]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FFF0E5] text-xs font-semibold text-[#C24F0E]">
                 {getInitials(user.name)}
               </div>
               <div className="hidden leading-tight md:block">
@@ -189,15 +189,15 @@ function RoleShellInner({
               variant="ghost"
               size="icon"
               aria-label="Logout"
-              className="lg:hidden"
+              className="h-9 w-9 shrink-0 lg:hidden"
               onClick={handleLogout}
             >
-              <LogOut className="h-4.5 w-4.5" aria-hidden="true" />
+              <LogOut className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-5 pb-24 sm:px-6 lg:pb-8">
+        <main className="mx-auto w-full min-w-0 max-w-[1360px] flex-1 px-3 py-4 pb-24 sm:px-6 sm:py-5 lg:pb-8">
           {children}
         </main>
       </div>

@@ -25,7 +25,7 @@ export function DemoRoleSwitcher({ compact = false }: { compact?: boolean }) {
 
   if (compact) {
     return (
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
         <span className="hidden rounded-md bg-[#FFF0E5] px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#C24F0E] sm:inline-flex">
           Demo Mode
         </span>
@@ -33,7 +33,7 @@ export function DemoRoleSwitcher({ compact = false }: { compact?: boolean }) {
           aria-label="Switch demo role"
           value={role}
           onChange={(e) => handleChange(e.target.value as UserRole)}
-          className="h-9 w-[112px] rounded-lg px-2.5 py-1 text-xs font-medium"
+          className="h-9 w-[92px] min-w-0 rounded-lg px-2 py-1 text-xs font-medium sm:w-[112px] sm:px-2.5"
         >
           <option value="buyer">Buyer</option>
           <option value="seller">Seller</option>

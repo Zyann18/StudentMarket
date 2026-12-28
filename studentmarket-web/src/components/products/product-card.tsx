@@ -54,7 +54,7 @@ export function ProductCard({
   return (
     <Link
       href={`/buyer/products/${product.id}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-[#EEEEEE] bg-white transition-colors hover:border-[#F47721]/60"
+      className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#EEEEEE] bg-white transition-colors hover:border-[#F47721]/60"
     >
       <div
         className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden"
@@ -79,16 +79,16 @@ export function ProductCard({
           </div>
         )}
         {product.condition !== "New" && (
-          <Badge className="absolute left-2.5 top-2.5 border border-[#EEEEEE] bg-white/95 text-[#252525]">
+          <Badge className="absolute left-2 top-2 max-w-[calc(100%-16px)] truncate border border-[#EEEEEE] bg-white/95 text-[#252525] sm:left-2.5 sm:top-2.5">
             {product.condition}
           </Badge>
         )}
         {!inStock ? (
-          <Badge className="absolute right-2.5 top-2.5 bg-[#FCECEC] text-[#D94A4A]">
+          <Badge className="absolute right-2 top-2 max-w-[calc(100%-16px)] truncate bg-[#FCECEC] text-[#D94A4A] sm:right-2.5 sm:top-2.5">
             Out of Stock
           </Badge>
         ) : lowStock ? (
-          <Badge className="absolute right-2.5 top-2.5 bg-[#FFF4E0] text-[#B86F0C]">
+          <Badge className="absolute right-2 top-2 max-w-[calc(100%-16px)] truncate bg-[#FFF4E0] text-[#B86F0C] sm:right-2.5 sm:top-2.5">
             {product.stock} left
           </Badge>
         ) : null}
