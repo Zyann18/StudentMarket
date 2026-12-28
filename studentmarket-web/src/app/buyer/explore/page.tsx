@@ -2,7 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { RotateCcw, Search, SearchX } from "lucide-react";
+import { RotateCcw, Search, SearchX, X } from "lucide-react";
 import { ProductCard } from "@/components/products/product-card";
 import { EmptyState } from "@/components/shared/common-blocks";
 import { Button } from "@/components/ui/button";
@@ -54,6 +54,13 @@ function ExploreContent() {
     return list;
   }, [products, query, category, maxPrice, availableOnly, sortBy]);
 
+  const hasActiveFilters =
+    query.trim().length > 0 ||
+    category !== "All" ||
+    maxPrice !== "all" ||
+    availableOnly ||
+    sortBy !== "newest";
+
   const resetFilters = () => {
     setQuery("");
     setCategory("All");
@@ -63,81 +70,119 @@ function ExploreContent() {
   };
 
   return (
-    <div className="space-y-5">
-      <Card className="space-y-4 p-4 sm:p-5">
-        <div className="relative">
+    <div className="w-full min-w-0 max-w-full space-y-5">
+      <Card className="w-full min-w-0 max-w-full space-y-4 p-4 sm:p-5">
+        {/* Search Bar */}
+        <div className="relative w-full min-w-0">
           <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-[#777777]"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]"
             aria-hidden="true"
           />
           <Input
+            type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by product name, category, or keyword..."
-            className="pl-10"
+            placeholder="Search products, category, or keyword..."
+            aria-label="Search products"
+            className="w-full pl-10 pr-10 text-sm"
           />
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {["All", ...PRODUCT_CATEGORIES].map((cat) => (
+          {query.length > 0 && (
             <button
-              key={cat}
               type="button"
-              onClick={() => setCategory(cat)}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                category === cat
-                  ? "border-[#D95D13] bg-[#FFF0E5] text-[#C24F0E]"
-                  : "border-[#E0D6CE] bg-white text-[#252525] hover:bg-[#FFF8F3]"
-              }`}
+              aria-label="Clear search"
+              onClick={() => setQuery("")}
+              className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-[#777777] transition-colors hover:bg-[#FFF0E5] hover:text-[#C24F0E]"
             >
-              {cat}
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
-          ))}
+          )}
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Select
-            aria-label="Filter by price range"
-            value={maxPrice}
-            onChange={(e) => setMaxPrice(e.target.value)}
-          >
-            <option value="all">Any price</option>
-            <option value="50000">Up to Rp50.000</option>
-            <option value="100000">Up to Rp100.000</option>
-            <option value="200000">Up to Rp200.000</option>
-          </Select>
+        {/* Category Filter Pills */}
+        <div
+          role="group"
+          aria-label="Filter by category"
+          className="flex w-full min-w-0 flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+        >
+          {["All", ...PRODUCT_CATEGORIES].map((cat) => {
+            const active = category === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setCategory(cat)}
+                className={`shrink-0 whitespace-nowrap rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors ${
+                  active
+                    ? "border-[#D95D13] bg-[#FFF0E5] font-semibold text-[#C24F0E]"
+                    : "border-[#E0D6CE] bg-white text-[#252525] hover:border-[#F47721]/60 hover:bg-[#FFF8F3]"
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
 
-          <Select
-            aria-label="Sort products"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-          >
-            <option value="newest">Sort: Newest</option>
-            <option value="price_asc">Price: Low to High</option>
-            <option value="price_desc">Price: High to Low</option>
-            <option value="rating">Highest Rated</option>
-          </Select>
+        {/* Filter Controls */}
+        <div className="grid w-full min-w-0 grid-cols-1 items-center gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative z-10 w-full min-w-0">
+            <Select
+              aria-label="Filter by max price"
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(e.target.value)}
+              className="h-11 w-full"
+            >
+              <option value="all">Max Price: Any</option>
+              <option value="50000">Up to Rp50.000</option>
+              <option value="100000">Up to Rp100.000</option>
+              <option value="200000">Up to Rp200.000</option>
+            </Select>
+          </div>
 
-          <label className="flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-[#E0D6CE] bg-white px-3.5 text-sm">
+          <div className="relative z-10 w-full min-w-0">
+            <Select
+              aria-label="Sort products"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="h-11 w-full"
+            >
+              <option value="newest">Sort: Newest</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="rating">Highest Rated</option>
+            </Select>
+          </div>
+
+          <label className="flex min-h-[44px] w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border border-[#E0D6CE] bg-white px-3.5 py-2 text-sm text-[#252525] transition-colors hover:border-[#F47721]/60">
             <input
               type="checkbox"
               checked={availableOnly}
               onChange={(e) => setAvailableOnly(e.target.checked)}
-              className="h-4 w-4 accent-[#D95D13]"
+              className="h-4 w-4 shrink-0 accent-[#D95D13]"
             />
-            Available in stock only
+            <span className="truncate">In Stock Only</span>
           </label>
 
-          <Button variant="outline" onClick={resetFilters}>
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            Reset Filters
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={resetFilters}
+            disabled={!hasActiveFilters}
+            className="h-11 w-full min-w-0"
+          >
+            <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Reset</span>
           </Button>
         </div>
       </Card>
 
-      <p className="text-xs text-[#626262]">
-        Showing {filtered.length} of {products.length} campus listings
-      </p>
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <p className="text-xs font-medium text-[#626262]">
+          Showing <span className="font-semibold text-[#252525]">{filtered.length}</span> of{" "}
+          <span className="font-semibold text-[#252525]">{products.length}</span> campus listings
+        </p>
+      </div>
 
       {filtered.length === 0 ? (
         <EmptyState
@@ -148,7 +193,7 @@ function ExploreContent() {
           onAction={resetFilters}
         />
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="grid w-full min-w-0 grid-cols-1 gap-3 min-[340px]:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {filtered.map((product) => (
             <ProductCard
               key={product.id}

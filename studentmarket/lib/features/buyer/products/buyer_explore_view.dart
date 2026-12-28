@@ -61,6 +61,62 @@ class _BuyerExploreViewState extends ConsumerState<BuyerExploreView> {
     return null;
   }
 
+  Widget _buildPriceDropdown() {
+    return DropdownButtonFormField<int?>(
+      key: ValueKey(_maxPrice),
+      initialValue: _maxPrice,
+      isExpanded: true,
+      decoration: const InputDecoration(
+        labelText: 'Max Price',
+        isDense: true,
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      ),
+      items: const [
+        DropdownMenuItem<int?>(
+          value: null,
+          child: Text('Any price', overflow: TextOverflow.ellipsis),
+        ),
+        DropdownMenuItem<int?>(
+          value: 50000,
+          child: Text('Under Rp 50.000', overflow: TextOverflow.ellipsis),
+        ),
+        DropdownMenuItem<int?>(
+          value: 100000,
+          child: Text('Under Rp 100.000', overflow: TextOverflow.ellipsis),
+        ),
+        DropdownMenuItem<int?>(
+          value: 200000,
+          child: Text('Under Rp 200.000', overflow: TextOverflow.ellipsis),
+        ),
+      ],
+      onChanged: (v) => setState(() => _maxPrice = v),
+    );
+  }
+
+  Widget _buildSortDropdown() {
+    return DropdownButtonFormField<ProductSortOption>(
+      key: ValueKey(_sortOption),
+      initialValue: _sortOption,
+      isExpanded: true,
+      decoration: const InputDecoration(
+        labelText: 'Sort by',
+        isDense: true,
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      ),
+      items: ProductSortOption.values
+          .map(
+            (s) => DropdownMenuItem(
+              value: s,
+              child: Text(s.label, overflow: TextOverflow.ellipsis),
+            ),
+          )
+          .toList(),
+      onChanged: (v) {
+        if (v != null) setState(() => _sortOption = v);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(categoriesProvider);
@@ -112,6 +168,7 @@ class _BuyerExploreViewState extends ConsumerState<BuyerExploreView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
+                    width: double.infinity,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: AppColors.white,
@@ -125,7 +182,13 @@ class _BuyerExploreViewState extends ConsumerState<BuyerExploreView> {
                           controller: _searchController,
                           onChanged: (_) => setState(() {}),
                           decoration: InputDecoration(
-                            hintText: 'Search products by name or keyword...',
+                            hintText: 'Search products or keywords...',
+                            hintMaxLines: 1,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
                             prefixIcon: const Icon(Icons.search_rounded),
                             suffixIcon: _searchController.text.isNotEmpty
                                 ? IconButton(
@@ -140,98 +203,99 @@ class _BuyerExploreViewState extends ConsumerState<BuyerExploreView> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            ChoiceChip(
-                              label: const Text('All'),
-                              selected: _selectedCategoryId == null,
-                              onSelected: (_) =>
-                                  setState(() => _selectedCategoryId = null),
-                            ),
-                            ...categories.map(
-                              (c) => ChoiceChip(
-                                label: Text(c.name),
-                                selected: _selectedCategoryId == c.id,
-                                onSelected: (_) =>
-                                    setState(() => _selectedCategoryId = c.id),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: ChoiceChip(
+                                  label: const Text('All'),
+                                  selected: _selectedCategoryId == null,
+                                  onSelected: (_) => setState(
+                                    () => _selectedCategoryId = null,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ],
+                              ...categories.map(
+                                (c) => Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: ChoiceChip(
+                                    label: Text(c.name),
+                                    selected: _selectedCategoryId == c.id,
+                                    onSelected: (_) => setState(
+                                      () => _selectedCategoryId = c.id,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 12,
-                          runSpacing: 10,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            FilterChip(
-                              label: const Text('In stock only'),
-                              selected: _inStockOnly,
-                              onSelected: (v) =>
-                                  setState(() => _inStockOnly = v),
-                            ),
-                            SizedBox(
-                              width: 175,
-                              child: DropdownButtonFormField<int?>(
-                                key: ValueKey(_maxPrice),
-                                initialValue: _maxPrice,
-                                decoration: const InputDecoration(
-                                  labelText: 'Max Price',
-                                  isDense: true,
-                                ),
-                                items: const [
-                                  DropdownMenuItem<int?>(
-                                    value: null,
-                                    child: Text('Any price'),
+                        LayoutBuilder(
+                          builder: (context, filterConstraints) {
+                            final innerWidth = filterConstraints.maxWidth;
+                            final isWideFilter = innerWidth >= 680;
+                            final halfWidth =
+                                innerWidth >= 420 ? (innerWidth - 12) / 2 : innerWidth;
+
+                            if (isWideFilter) {
+                              return Row(
+                                children: [
+                                  FilterChip(
+                                    label: const Text('In stock only'),
+                                    selected: _inStockOnly,
+                                    onSelected: (v) =>
+                                        setState(() => _inStockOnly = v),
                                   ),
-                                  DropdownMenuItem<int?>(
-                                    value: 50000,
-                                    child: Text('Under Rp 50.000'),
-                                  ),
-                                  DropdownMenuItem<int?>(
-                                    value: 100000,
-                                    child: Text('Under Rp 100.000'),
-                                  ),
-                                  DropdownMenuItem<int?>(
-                                    value: 200000,
-                                    child: Text('Under Rp 200.000'),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: _buildPriceDropdown()),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: _buildSortDropdown()),
+                                  const SizedBox(width: 8),
+                                  TextButton.icon(
+                                    onPressed: _resetFilters,
+                                    icon: const Icon(
+                                      Icons.refresh_rounded,
+                                      size: 16,
+                                    ),
+                                    label: const Text('Reset'),
                                   ),
                                 ],
-                                onChanged: (v) =>
-                                    setState(() => _maxPrice = v),
-                              ),
-                            ),
-                            SizedBox(
-                              width: 195,
-                              child: DropdownButtonFormField<ProductSortOption>(
-                                key: ValueKey(_sortOption),
-                                initialValue: _sortOption,
-                                decoration: const InputDecoration(
-                                  labelText: 'Sort by',
-                                  isDense: true,
+                              );
+                            }
+
+                            return Wrap(
+                              spacing: 12,
+                              runSpacing: 10,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                FilterChip(
+                                  label: const Text('In stock only'),
+                                  selected: _inStockOnly,
+                                  onSelected: (v) =>
+                                      setState(() => _inStockOnly = v),
                                 ),
-                                items: ProductSortOption.values
-                                    .map(
-                                      (s) => DropdownMenuItem(
-                                        value: s,
-                                        child: Text(s.label),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (v) {
-                                  if (v != null) setState(() => _sortOption = v);
-                                },
-                              ),
-                            ),
-                            TextButton.icon(
-                              onPressed: _resetFilters,
-                              icon: const Icon(Icons.refresh_rounded, size: 16),
-                              label: const Text('Reset'),
-                            ),
-                          ],
+                                TextButton.icon(
+                                  onPressed: _resetFilters,
+                                  icon: const Icon(
+                                    Icons.refresh_rounded,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Reset'),
+                                ),
+                                SizedBox(
+                                  width: halfWidth,
+                                  child: _buildPriceDropdown(),
+                                ),
+                                SizedBox(
+                                  width: halfWidth,
+                                  child: _buildSortDropdown(),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),

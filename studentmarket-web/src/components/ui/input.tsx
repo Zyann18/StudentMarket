@@ -9,7 +9,7 @@ export const Input = React.forwardRef<
     ref={ref}
     type={type}
     className={cn(
-      "flex h-11 w-full rounded-xl border border-[#E0D6CE] bg-white px-3.5 py-2 text-sm text-[#252525] placeholder:text-[#777777] focus-visible:border-[#D95D13] disabled:cursor-not-allowed disabled:opacity-50",
+      "flex h-11 w-full min-w-0 max-w-full rounded-xl border border-[#E0D6CE] bg-white px-3.5 py-2 text-sm text-[#252525] placeholder:text-[#777777] focus-visible:border-[#D95D13] disabled:cursor-not-allowed disabled:opacity-50",
       className
     )}
     {...props}
@@ -51,7 +51,7 @@ export const Select = React.forwardRef<
   <select
     ref={ref}
     className={cn(
-      "flex h-11 w-full rounded-xl border border-[#E0D6CE] bg-white px-3 py-2 text-sm text-[#252525] focus-visible:border-[#D95D13] disabled:cursor-not-allowed disabled:opacity-50",
+      "flex h-11 w-full min-w-0 max-w-full rounded-xl border border-[#E0D6CE] bg-white px-3 py-2 text-sm text-[#252525] focus-visible:border-[#D95D13] disabled:cursor-not-allowed disabled:opacity-50",
       className
     )}
     {...props}
